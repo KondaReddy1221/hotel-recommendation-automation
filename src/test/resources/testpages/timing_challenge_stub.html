@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Timing Challenges Stub</title>
+  <style>
+    .hidden { display: none !important; pointer-events: none !important; visibility: hidden !important; }
+    .px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+    .py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+    .w-full { width: 100%; }
+    .bg-purple-600 { background-color: purple; color: white; }
+    .bg-green-600 { background-color: green; color: white; }
+    button { border: none; border-radius: 6px; padding: 10px; cursor: pointer; }
+    .lazy-item { padding: 6px; border-bottom: 1px solid #333; }
+    .status { font-weight: bold; margin-left: 8px; }
+    .flaky-item { padding: 8px; border: 1px solid #444; margin-bottom:6px; display:flex; justify-content:space-between; }
+    .selected { background: rgba(0,128,0,0.12); }
+    .login-row { display:flex; gap:8px; }
+    .panel { padding: 10px; border: 1px solid #555; margin-top:8px; background:#222; color:#fff; }
+    .text-gray-300 { color: #d1d5db; }
+    /* modal styles */
+    .modal-backdrop { position: fixed; left:0; top:0; right:0; bottom:0; background: rgba(0,0,0,0.5); display:flex; align-items:center; justify-content:center; }
+    .modal { background:#111; color:#fff; padding:16px; border-radius:8px; min-width:300px; box-shadow:0 10px 30px rgba(0,0,0,0.6); }
+    .modal .actions { margin-top:12px; display:flex; gap:8px; justify-content:flex-end; }
+  </style>
+</head>
+<body>
+  <div>
+    <button class="px-6 py-4 font-medium transition-all whitespace-nowrap text-purple-400 border-b-2 border-purple-400 bg-gray-900" id="timingTab">Timing Tab</button>
+    <button class="px-6 py-4 font-medium transition-all whitespace-nowrap text-purple-400 border-b-2 border-purple-400 bg-gray-900" id="flakyTab">🎯 Flaky Selectors</button>
+    <button class="px-6 py-4 font-medium transition-all whitespace-nowrap text-purple-400 border-b-2 border-purple-400 bg-gray-900" id="responsiveTab">🔳 Responsive</button>
+  </div>
+
+  <div id="content" class="hidden" style="margin-top:20px;">
+    <button id="startBtn" class="w-full py-3 bg-purple-600 hover:bg-purple-700 rounded-lg font-medium transition-colors">Start Process</button>
+    <div style="height: 20px;"></div>
+    <button id="confirmBtn" class="w-full py-3 bg-green-600 hover:bg-green-700 rounded-lg font-medium transition-colors" disabled>Confirm Action</button>
+    <div style="height: 20px;"></div>
+    <div id="successMsg" class="hidden">✓ Action Confirmed Successfully!</div>
+
+    <hr style="margin:20px 0;" />
+
+    <h3>Lazy Loaded List</h3>
+    <div id="lazyListContainer">
+      <div id="lazyList" class="max-h-48 overflow-y-auto space-y-2 bg-gray-800 rounded-lg p-2"></div>
+      <div style="height:8px"></div>
+      <button id="loadMoreBtn" class="w-full py-2 bg-indigo-600 hover:bg-indigo-700 rounded-lg font-medium">Load More Items</button>
+    </div>
+
+    <hr style="margin:20px 0;" />
+
+    <h3>Flaky Selectors</h3>
+    <div id="flakySection">
+      <button id="regenerateBtn" data-testid="regenerate-ids" class="w-full py-2 bg-yellow-600 hover:bg-yellow-700 rounded-lg font-medium">Regenerate All IDs</button>
+      <div style="height:8px"></div>
+
+      <!-- Conditional login UI -->
+      <div id="loginArea">
+        <div class="login-row">
+          <button id="loginAdmin" class="flex-1 py-2 bg-purple-600 hover:bg-purple-700 rounded-lg font-medium">Login Admin</button>
+          <button id="loginStandard" class="flex-1 py-2 bg-blue-600 hover:bg-blue-700 rounded-lg font-medium">Login Standard</button>
+        </div>
+        <div style="height:8px"></div>
+        <button id="logoutBtn" class="w-full py-2 bg-red-600 hover:bg-red-700 rounded-lg font-medium">Logout</button>
+        <div style="height:8px"></div>
+        <div id="adminPanel" class="panel hidden" aria-hidden="true">Admin Panel Content <p class="text-gray-300">Admin only data</p></div>
+        <div id="standardPanel" class="panel hidden" aria-hidden="true">Standard Panel Content <p class="text-gray-300">Standard user info</p></div>
+      </div>
+
+      <div style="height:8px"></div>
+      <div id="flakyList" class="p-2">
+        <!-- items injected here -->
+      </div>
+      <div style="height:8px"></div>
+      <div>Selected: <span data-testid="selected-item" id="selectedItem">None</span></div>
+    </div>
+
+  </div>
+
+  <!-- Responsive tab content & modals -->
+  <div id="responsiveContent" class="hidden" style="margin-top:20px;">
+    <button id="openModalBtn" class="w-full py-2 bg-purple-600 hover:bg-purple-700 rounded-lg font-medium">Open Modal</button>
+    <div style="height:12px"></div>
+    <div id="modalResult">Result: <span id="modalResultText">None</span></div>
+  </div>
+
+  <!-- Modal 1 -->
+  <div id="modal1Backdrop" class="modal-backdrop hidden">
+    <div class="modal" id="modal1">
+      <div>Modal 1 - Summary</div>
+      <div class="actions">
+        <button id="showDetailsBtn" class="flex-1 py-2 bg-green-600 hover:bg-green-700 rounded font-medium">Show Details</button>
+        <button id="closeModal1" class="w-full py-2 bg-red-600 hover:bg-red-700 rounded-lg font-medium">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2 (nested) -->
+  <div id="modal2Backdrop" class="modal-backdrop hidden">
+    <div class="modal" id="modal2">
+      <div>Modal 2 - Details</div>
+      <div class="actions">
+        <button id="nestedConfirmBtn" class="flex-1 py-2 bg-purple-600 hover:bg-purple-700 rounded-lg font-medium">Confirm</button>
+        <button id="closeModal2" class="w-full py-2 bg-red-600 hover:bg-red-700 rounded-lg font-medium">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Timing tab
+    document.getElementById('timingTab').addEventListener('click', function() {
+      document.getElementById('content').classList.remove('hidden');
+      // show timing content by default
+      document.getElementById('flakySection').style.display = 'none';
+      document.getElementById('lazyListContainer').style.display = 'block';
+    });
+
+    // Flaky tab
+    document.getElementById('flakyTab').addEventListener('click', function() {
+      document.getElementById('content').classList.remove('hidden');
+      document.getElementById('lazyListContainer').style.display = 'none';
+      document.getElementById('flakySection').style.display = 'block';
+    });
+
+    // Responsive tab
+    document.getElementById('responsiveTab').addEventListener('click', function() {
+      document.getElementById('content').classList.remove('hidden');
+      document.getElementById('flakySection').style.display = 'none';
+      document.getElementById('lazyListContainer').style.display = 'none';
+      document.getElementById('responsiveContent').style.display = 'block';
+    });
+
+    // Start/confirm logic
+    document.getElementById('startBtn').addEventListener('click', function() {
+      setTimeout(function() {
+        var c = document.getElementById('confirmBtn');
+        c.disabled = false;
+      }, 300);
+    });
+
+    document.getElementById('confirmBtn').addEventListener('click', function() {
+      document.getElementById('successMsg').classList.remove('hidden');
+    });
+
+    // Lazy list logic
+    (function(){
+      var loadMore = document.getElementById('loadMoreBtn');
+      var list = document.getElementById('lazyList');
+      var counter = 0;
+      loadMore.addEventListener('click', function() {
+        setTimeout(function() {
+          for (var i=0;i<5;i++) {
+            counter++;
+            var item = document.createElement('div');
+            item.className = 'lazy-item';
+            var label = document.createElement('span');
+            label.className = 'label';
+            label.innerText = 'Item ' + counter;
+            var status = document.createElement('span');
+            status.className = 'status';
+            status.innerText = (counter % 2 === 0) ? 'active' : 'pending';
+            item.appendChild(label);
+            item.appendChild(status);
+            list.appendChild(item);
+          }
+        }, 200);
+      });
+    })();
+
+    // Flaky selectors logic
+    (function(){
+      var flakyList = document.getElementById('flakyList');
+      var selectedDisplay = document.getElementById('selectedItem');
+
+      function renderItems(ids) {
+        flakyList.innerHTML = '';
+        var names = ['Alpha','Beta','Gamma','Delta','Epsilon'];
+        for (var i=0;i<names.length;i++) {
+          var id = ids[i];
+          var div = document.createElement('div');
+          div.id = id;
+          div.className = 'flaky-item';
+          div.setAttribute('role','option');
+          div.setAttribute('aria-selected','false');
+
+          var left = document.createElement('div');
+          left.innerText = names[i];
+          left.className = 'flex-left';
+
+          var right = document.createElement('div');
+          right.className = 'flex-right';
+          right.innerText = 'Info';
+
+          div.appendChild(left);
+          div.appendChild(right);
+
+          // click handler
+          (function(name, el){
+            el.addEventListener('click', function(){
+              // clear existing
+              Array.from(flakyList.children).forEach(function(c){ c.classList.remove('selected'); c.setAttribute('aria-selected','false'); });
+              el.classList.add('selected');
+              el.setAttribute('aria-selected','true');
+              selectedDisplay.innerText = name;
+              selectedDisplay.setAttribute('data-selected', name);
+            });
+          })(names[i], div);
+
+          flakyList.appendChild(div);
+        }
+      }
+
+      function randomIds() {
+        var arr = [];
+        for (var i=0;i<5;i++) {
+          arr.push('item-' + Math.floor(Math.random()*1000000000000) + '-' + i);
+        }
+        return arr;
+      }
+
+      // initial render
+      renderItems(randomIds());
+
+      document.getElementById('regenerateBtn').addEventListener('click', function(){
+        // regenerate ids and re-render items
+        setTimeout(function(){
+          renderItems(randomIds());
+          // reset selected display
+          selectedDisplay.innerText = 'None';
+          selectedDisplay.removeAttribute('data-selected');
+        }, 150);
+      });
+
+    })();
+
+    // Conditional Login logic
+    (function(){
+      var adminBtn = document.getElementById('loginAdmin');
+      var standardBtn = document.getElementById('loginStandard');
+      var logoutBtn = document.getElementById('logoutBtn');
+      var adminPanel = document.getElementById('adminPanel');
+      var standardPanel = document.getElementById('standardPanel');
+
+      function showAdmin() {
+        adminPanel.classList.remove('hidden');
+        adminPanel.setAttribute('aria-hidden','false');
+        standardPanel.classList.add('hidden');
+        standardPanel.setAttribute('aria-hidden','true');
+      }
+
+      function showStandard() {
+        standardPanel.classList.remove('hidden');
+        standardPanel.setAttribute('aria-hidden','false');
+        adminPanel.classList.add('hidden');
+        adminPanel.setAttribute('aria-hidden','true');
+      }
+
+      function logout() {
+        adminPanel.classList.add('hidden');
+        adminPanel.setAttribute('aria-hidden','true');
+        standardPanel.classList.add('hidden');
+        standardPanel.setAttribute('aria-hidden','true');
+      }
+
+      adminBtn.addEventListener('click', function(){
+        // simulate auth
+        setTimeout(showAdmin, 100);
+      });
+
+      standardBtn.addEventListener('click', function(){
+        setTimeout(showStandard, 100);
+      });
+
+      logoutBtn.addEventListener('click', function(){
+        setTimeout(logout, 50);
+      });
+
+    })();
+
+    // Modal logic
+    var openModalBtn = document.getElementById('openModalBtn');
+    var modal1Backdrop = document.getElementById('modal1Backdrop');
+    var modal2Backdrop = document.getElementById('modal2Backdrop');
+    var showDetailsBtn = document.getElementById('showDetailsBtn');
+    var nestedConfirmBtn = document.getElementById('nestedConfirmBtn');
+    var modalResultText = document.getElementById('modalResultText');
+    var closeModal1 = document.getElementById('closeModal1');
+    var closeModal2 = document.getElementById('closeModal2');
+
+    openModalBtn.addEventListener('click', function(){
+      modal1Backdrop.classList.remove('hidden');
+    });
+
+    closeModal1.addEventListener('click', function(){
+      modal1Backdrop.classList.add('hidden');
+    });
+
+    showDetailsBtn.addEventListener('click', function(){
+      // show nested modal
+      modal2Backdrop.classList.remove('hidden');
+    });
+
+    closeModal2.addEventListener('click', function(){
+      modal2Backdrop.classList.add('hidden');
+    });
+
+    nestedConfirmBtn.addEventListener('click', function(){
+      // close nested and parent modals, set result
+      modal2Backdrop.classList.add('hidden');
+      modal1Backdrop.classList.add('hidden');
+      modalResultText.innerText = 'confirmed';
+    });
+
+    // show timing tab content by default
+    document.getElementById('timingTab').click();
+  </script>
+</body>
+</html>
